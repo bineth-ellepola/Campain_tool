@@ -37,10 +37,7 @@ const Login = ({ onLoginSuccess, apiUrl }) => {
         isPasswordEncrypted: "false",
       };
 
-      const response = await axios.post(
-        apiUrl,
-        oauthPayload
-      );
+      const response = await axios.post(apiUrl, oauthPayload);
 
       let token = null;
 
@@ -53,12 +50,9 @@ const Login = ({ onLoginSuccess, apiUrl }) => {
       }
 
       if (token) {
-        sessionStorage.setItem(
-          "authToken",
-          token
-        );
+        localStorage.setItem("authToken", token);
 
-        sessionStorage.setItem(
+        localStorage.setItem(
           "userCredentials",
           JSON.stringify({
             username: credentials.username,
@@ -67,9 +61,7 @@ const Login = ({ onLoginSuccess, apiUrl }) => {
 
         onLoginSuccess(token);
       } else {
-        setError(
-          "Invalid response from login server"
-        );
+        setError("Invalid response from login server");
       }
     } catch (err) {
       setError(
@@ -88,10 +80,7 @@ const Login = ({ onLoginSuccess, apiUrl }) => {
       <div className="login-box">
         <h1>CAMPAIGN_REPORT</h1>
 
-        <form
-          onSubmit={handleSubmit}
-          className="login-form"
-        >
+        <form onSubmit={handleSubmit} className="login-form">
           <div className="form-group">
             <label>Username:</label>
 
@@ -118,20 +107,14 @@ const Login = ({ onLoginSuccess, apiUrl }) => {
             />
           </div>
 
-          {error && (
-            <div className="error-message">
-              {error}
-            </div>
-          )}
+          {error && <div className="error-message">{error}</div>}
 
           <button
             type="submit"
             className="login-button"
             disabled={isLoading}
           >
-            {isLoading
-              ? "Logging in..."
-              : "Login"}
+            {isLoading ? "Logging in..." : "Login"}
           </button>
         </form>
       </div>

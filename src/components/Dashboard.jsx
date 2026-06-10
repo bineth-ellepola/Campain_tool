@@ -7,10 +7,58 @@ const Dashboard = ({ onLogout }) => {
   const [loadedValue, setLoadedValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  // Single date selection
+  // For Option 1, 2, 3
   const [asOnDate, setAsOnDate] = useState("");
 
+  // For Option 4
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+
   const [gridData, setGridData] = useState([]);
+
+  const exportToCSV = () => {
+    if (gridData.length === 0) {
+      alert("No data available to export");
+      return;
+    }
+
+    const headers = Object.keys(gridData[0]);
+
+    const csvRows = [];
+
+    csvRows.push(headers.join(","));
+
+    gridData.forEach((row) => {
+      const values = headers.map((header) => {
+        const value = row[header] ?? "";
+        return `"${String(value).replace(/"/g, '""')}"`;
+      });
+
+      csvRows.push(values.join(","));
+    });
+
+    const csvContent = csvRows.join("\n");
+
+    const blob = new Blob([csvContent], {
+      type: "text/csv;charset=utf-8;",
+    });
+
+    const url = window.URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+
+    link.download =
+      selectedValue === "option4"
+        ? `Customer_List_${startDate}_to_${endDate}.csv`
+        : `Customer_List_${asOnDate}.csv`;
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    window.URL.revokeObjectURL(url);
+  };
 
   const handleLoadClick = async () => {
     if (!selectedValue) {
@@ -18,9 +66,21 @@ const Dashboard = ({ onLogout }) => {
       return;
     }
 
-    if (!asOnDate) {
-      alert("Please select a date");
-      return;
+    if (selectedValue === "option4") {
+      if (!startDate || !endDate) {
+        alert("Please select Start Date and End Date");
+        return;
+      }
+
+      if (startDate > endDate) {
+        alert("Start Date cannot be greater than End Date");
+        return;
+      }
+    } else {
+      if (!asOnDate) {
+        alert("Please select a date");
+        return;
+      }
     }
 
     setIsLoading(true);
@@ -53,15 +113,18 @@ const Dashboard = ({ onLogout }) => {
           throw new Error("Invalid option selected");
       }
 
-      console.log(
-        "Token:",
-        localStorage.getItem("authToken")
-      );
+      const params =
+        selectedValue === "option4"
+          ? {
+              R_startDate: startDate,
+              R_endDate: endDate,
+            }
+          : {
+              R_asOn: asOnDate,
+            };
 
       const response = await apiClient.get(endpoint, {
-        params: {
-          R_asOn: asOnDate,
-        },
+        params,
       });
 
       console.log("API Response:", response.data);
@@ -76,9 +139,7 @@ const Dashboard = ({ onLogout }) => {
       console.error("API Error:", error);
 
       alert(
-        error.response?.data?.message ||
-          error.message ||
-          "Failed to load data"
+        error.response?.data?.message || error.message || "Failed to load data",
       );
     } finally {
       setIsLoading(false);
@@ -96,47 +157,61 @@ const Dashboard = ({ onLogout }) => {
 
             <select
               value={selectedValue}
-              onChange={(e) =>
-                setSelectedValue(e.target.value)
-              }
+              onChange={(e) => setSelectedValue(e.target.value)}
               className="dropdown"
               disabled={isLoading}
             >
-              <option value="">
-                -- Choose an option --
-              </option>
+              <option value="">-- Choose an option --</option>
 
-              <option value="option1">
-                Center Date Payment Not Done
-              </option>
+              <option value="option1">Center Date Payment Not Done</option>
 
-              <option value="option2">
-                1 - 60 Delinquent Campaign
-              </option>
+              <option value="option2">1 - 60 Delinquent Campaign</option>
 
-              <option value="option3">
-                Payment Reminder Campaigns
-              </option>
+              <option value="option3">Payment Reminder Campaigns</option>
 
-              <option value="option4">
-                Welcome Calls Campaign
-              </option>
+              <option value="option4">Welcome Calls Campaign</option>
             </select>
           </div>
 
-          <div className="date-filter-wrapper">
-            <label>As On Date:</label>
+          {selectedValue === "option4" ? (
+            <>
+              <div className="date-filter-wrapper">
+                <label>Start Date:</label>
 
-            <input
-              type="date"
-              value={asOnDate}
-              onChange={(e) =>
-                setAsOnDate(e.target.value)
-              }
-              className="date-filter"
-              disabled={isLoading}
-            />
-          </div>
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="date-filter"
+                  disabled={isLoading}
+                />
+              </div>
+
+              <div className="date-filter-wrapper">
+                <label>End Date:</label>
+
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="date-filter"
+                  disabled={isLoading}
+                />
+              </div>
+            </>
+          ) : (
+            <div className="date-filter-wrapper">
+              <label>As On Date:</label>
+
+              <input
+                type="date"
+                value={asOnDate}
+                onChange={(e) => setAsOnDate(e.target.value)}
+                className="date-filter"
+                disabled={isLoading}
+              />
+            </div>
+          )}
 
           <button
             onClick={handleLoadClick}
@@ -160,43 +235,58 @@ const Dashboard = ({ onLogout }) => {
         {loadedValue ? (
           <div className="option-panel">
             <div className="date-info">
-              <h3>Selected Date</h3>
+              {selectedValue === "option4" ? (
+                <>
+                  <h3>Selected Date Range</h3>
 
-              <p>
-                <strong>As On Date:</strong>{" "}
-                {asOnDate || "Not Selected"}
-              </p>
+                  <p>
+                    <strong>Start Date:</strong> {startDate}
+                  </p>
+
+                  <p>
+                    <strong>End Date:</strong> {endDate}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h3>Selected Date</h3>
+
+                  <p>
+                    <strong>As On Date:</strong> {asOnDate}
+                  </p>
+                </>
+              )}
             </div>
+            {gridData.length > 0 && (
+              <div className="table-actions">
+                <button onClick={exportToCSV} className="export-button">
+                  Export 
+                </button>
+              </div>
+
+            )}
 
             <div className="table-container">
+
+              
               {gridData.length > 0 ? (
                 <table className="data-table">
                   <thead>
                     <tr>
-                      {Object.keys(gridData[0]).map(
-                        (column) => (
-                          <th key={column}>
-                            {column}
-                          </th>
-                        )
-                      )}
+                      {Object.keys(gridData[0]).map((column) => (
+                        <th key={column}>{column}</th>
+                      ))}
                     </tr>
                   </thead>
 
                   <tbody>
-                    {gridData.map(
-                      (row, rowIndex) => (
-                        <tr key={rowIndex}>
-                          {Object.keys(
-                            gridData[0]
-                          ).map((column) => (
-                            <td key={column}>
-                              {row[column] ?? ""}
-                            </td>
-                          ))}
-                        </tr>
-                      )
-                    )}
+                    {gridData.map((row, rowIndex) => (
+                      <tr key={rowIndex}>
+                        {Object.keys(gridData[0]).map((column) => (
+                          <td key={column}>{row[column] ?? ""}</td>
+                        ))}
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               ) : (
@@ -208,14 +298,10 @@ const Dashboard = ({ onLogout }) => {
           </div>
         ) : (
           <div className="welcome-message">
-            <h2>
-              Welcome to the Campaign Tool
-              Dashboard
-            </h2>
+            <h2>Welcome to the Campaign Tool Dashboard</h2>
 
             <p>
-              Select an option, choose a date,
-              then click Load.
+              Select an option, choose the required date(s), then click Load.
             </p>
           </div>
         )}
