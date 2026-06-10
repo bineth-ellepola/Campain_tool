@@ -4,7 +4,7 @@ import Dashboard from "./components/Dashboard";
 
 function App() {
   const [token, setToken] = useState(
-    localStorage.getItem("authToken") || null
+    sessionStorage.getItem("authToken") || null
   );
 
   const handleLoginSuccess = (newToken) => {
@@ -12,21 +12,19 @@ function App() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("authToken");
-    localStorage.removeItem("userCredentials");
+    sessionStorage.removeItem("authToken");
+    sessionStorage.removeItem("userCredentials");
     setToken(null);
   };
 
-  if (!token) {
-    return (
-      <Login
-        apiUrl="/fineract-provider/api/oauth/token"
-        onLoginSuccess={handleLoginSuccess}
-      />
-    );
-  }
-
-  return <Dashboard onLogout={handleLogout} />;
+  return token ? (
+    <Dashboard onLogout={handleLogout} />
+  ) : (
+    <Login
+  apiUrl="https://sejaya.finflux.io/fineract-provider/api/oauth/token"
+  onLoginSuccess={handleLoginSuccess}
+/>
+  );
 }
 
 export default App;

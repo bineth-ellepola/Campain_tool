@@ -7,8 +7,8 @@ const Dashboard = ({ onLogout }) => {
   const [loadedValue, setLoadedValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  // Single date selection
+  const [asOnDate, setAsOnDate] = useState("");
 
   const [gridData, setGridData] = useState([]);
 
@@ -18,8 +18,8 @@ const Dashboard = ({ onLogout }) => {
       return;
     }
 
-    if (startDate && endDate && startDate > endDate) {
-      alert("Start Date cannot be later than End Date");
+    if (!asOnDate) {
+      alert("Please select a date");
       return;
     }
 
@@ -31,22 +31,22 @@ const Dashboard = ({ onLogout }) => {
       switch (selectedValue) {
         case "option1":
           endpoint =
-            "/api/CC_Center_Date_Payment_Not_Done_Campaign";
+            "/api/v2/runreports/CC_Center_Date_Payment_Not_Done_Campaign/flatdata";
           break;
 
         case "option2":
           endpoint =
-            "/api/CC_Center_Date_Payment_Not_Done_Campaign_1to60";
+            "/api/v2/runreports/CC_Center_Date_Payment_Not_Done_Campaign_1to60/flatdata";
           break;
 
         case "option3":
           endpoint =
-            "/api/CC_Customer_List_for_reminder_calls";
+            "/api/v2/runreports/CC_Customer_List_for_reminder_calls/flatdata";
           break;
 
         case "option4":
           endpoint =
-            "/api/CC_Post_Disbursement_of_the_loan_Welcome_Call";
+            "/api/v2/runreports/CC_Post_Disbursement_of_the_loan_Welcome_Call/flatdata";
           break;
 
         default:
@@ -60,8 +60,7 @@ const Dashboard = ({ onLogout }) => {
 
       const response = await apiClient.get(endpoint, {
         params: {
-          startDate,
-          endDate,
+          R_asOn: asOnDate,
         },
       });
 
@@ -97,7 +96,9 @@ const Dashboard = ({ onLogout }) => {
 
             <select
               value={selectedValue}
-              onChange={(e) => setSelectedValue(e.target.value)}
+              onChange={(e) =>
+                setSelectedValue(e.target.value)
+              }
               className="dropdown"
               disabled={isLoading}
             >
@@ -124,27 +125,13 @@ const Dashboard = ({ onLogout }) => {
           </div>
 
           <div className="date-filter-wrapper">
-            <label>Start Date:</label>
+            <label>As On Date:</label>
 
             <input
               type="date"
-              value={startDate}
+              value={asOnDate}
               onChange={(e) =>
-                setStartDate(e.target.value)
-              }
-              className="date-filter"
-              disabled={isLoading}
-            />
-          </div>
-
-          <div className="date-filter-wrapper">
-            <label>End Date:</label>
-
-            <input
-              type="date"
-              value={endDate}
-              onChange={(e) =>
-                setEndDate(e.target.value)
+                setAsOnDate(e.target.value)
               }
               className="date-filter"
               disabled={isLoading}
@@ -173,16 +160,11 @@ const Dashboard = ({ onLogout }) => {
         {loadedValue ? (
           <div className="option-panel">
             <div className="date-info">
-              <h3>Selected Date Range</h3>
+              <h3>Selected Date</h3>
 
               <p>
-                <strong>Start Date:</strong>{" "}
-                {startDate || "Not Selected"}
-              </p>
-
-              <p>
-                <strong>End Date:</strong>{" "}
-                {endDate || "Not Selected"}
+                <strong>As On Date:</strong>{" "}
+                {asOnDate || "Not Selected"}
               </p>
             </div>
 
@@ -209,8 +191,7 @@ const Dashboard = ({ onLogout }) => {
                             gridData[0]
                           ).map((column) => (
                             <td key={column}>
-                              {row[column] ??
-                                ""}
+                              {row[column] ?? ""}
                             </td>
                           ))}
                         </tr>
@@ -233,9 +214,8 @@ const Dashboard = ({ onLogout }) => {
             </h2>
 
             <p>
-              Select an option, choose a
-              start date and end date, then
-              click Load.
+              Select an option, choose a date,
+              then click Load.
             </p>
           </div>
         )}

@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import axios from "axios";
-import apiClient from "../api/client";
 import "../style/Login.css";
 
 const Login = ({ onLoginSuccess, apiUrl }) => {
@@ -30,21 +29,6 @@ const Login = ({ onLoginSuccess, apiUrl }) => {
     setError("");
 
     try {
-      // Demo mode for testing
-      if (credentials.username === "demo" && credentials.password === "demo") {
-        const mockToken = btoa(`${credentials.username}:${credentials.password}:${Date.now()}`);
-        localStorage.setItem("authToken", mockToken);
-        localStorage.setItem(
-          "userCredentials",
-          JSON.stringify({
-            username: credentials.username,
-          })
-        );
-        console.log("Demo login successful");
-        onLoginSuccess(mockToken);
-        return;
-      }
-
       const oauthPayload = {
         username: credentials.username,
         password: credentials.password,
@@ -53,12 +37,10 @@ const Login = ({ onLoginSuccess, apiUrl }) => {
         isPasswordEncrypted: "false",
       };
 
-      console.log("Sending login request to:", apiUrl);
-
-      // Use axios for login since token doesn't exist yet
-      const response = await axios.post(apiUrl, oauthPayload);
-
-      console.log("Login response:", response.data);
+      const response = await axios.post(
+        apiUrl,
+        oauthPayload
+      );
 
       let token = null;
 
@@ -71,30 +53,30 @@ const Login = ({ onLoginSuccess, apiUrl }) => {
       }
 
       if (token) {
-        // Store the token in localStorage
-        localStorage.setItem("authToken", token);
+        sessionStorage.setItem(
+          "authToken",
+          token
+        );
 
-        // Store username
-        localStorage.setItem(
+        sessionStorage.setItem(
           "userCredentials",
           JSON.stringify({
             username: credentials.username,
           })
         );
 
-        console.log("Login successful! Token stored in headers for future requests");
         onLoginSuccess(token);
       } else {
-        setError("Invalid response from login server - no token received");
+        setError(
+          "Invalid response from login server"
+        );
       }
     } catch (err) {
-      console.error("Login error:", err);
-
       setError(
         err.response?.data?.error_description ||
           err.response?.data?.message ||
           err.message ||
-          "Login failed. Please check your username and password."
+          "Login failed"
       );
     } finally {
       setIsLoading(false);
@@ -104,15 +86,17 @@ const Login = ({ onLoginSuccess, apiUrl }) => {
   return (
     <div className="login-container">
       <div className="login-box">
-        <h1>CAMPAIN_REPORT</h1>
-        
+        <h1>CAMPAIGN_REPORT</h1>
 
-        <form onSubmit={handleSubmit} className="login-form">
+        <form
+          onSubmit={handleSubmit}
+          className="login-form"
+        >
           <div className="form-group">
-            <label htmlFor="username">Username:</label>
+            <label>Username:</label>
+
             <input
               type="text"
-              id="username"
               name="username"
               value={credentials.username}
               onChange={handleInputChange}
@@ -122,10 +106,10 @@ const Login = ({ onLoginSuccess, apiUrl }) => {
           </div>
 
           <div className="form-group">
-            <label htmlFor="password">Password:</label>
+            <label>Password:</label>
+
             <input
               type="password"
-              id="password"
               name="password"
               value={credentials.password}
               onChange={handleInputChange}
@@ -134,14 +118,20 @@ const Login = ({ onLoginSuccess, apiUrl }) => {
             />
           </div>
 
-          {error && <div className="error-message">{error}</div>}
+          {error && (
+            <div className="error-message">
+              {error}
+            </div>
+          )}
 
           <button
             type="submit"
             className="login-button"
             disabled={isLoading}
           >
-            {isLoading ? "Logging in..." : "Login"}
+            {isLoading
+              ? "Logging in..."
+              : "Login"}
           </button>
         </form>
       </div>
