@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import apiClient from "../api/client";
 import "../style/Dashboard.css";
 
 const Dashboard = ({ onLogout }) => {
@@ -9,19 +10,9 @@ const Dashboard = ({ onLogout }) => {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
-  const handleSelectChange = (e) => {
-    setSelectedValue(e.target.value);
-  };
+  const [gridData, setGridData] = useState([]);
 
-  const handleStartDateChange = (e) => {
-    setStartDate(e.target.value);
-  };
-
-  const handleEndDateChange = (e) => {
-    setEndDate(e.target.value);
-  };
-
-  const handleLoadClick = () => {
+  const handleLoadClick = async () => {
     if (!selectedValue) {
       alert("Please select an option first");
       return;
@@ -34,14 +25,65 @@ const Dashboard = ({ onLogout }) => {
 
     setIsLoading(true);
 
-    setTimeout(() => {
-      setLoadedValue(selectedValue);
-      setIsLoading(false);
+    try {
+      let endpoint = "";
 
-      console.log("Selected Option:", selectedValue);
-      console.log("Start Date:", startDate);
-      console.log("End Date:", endDate);
-    }, 500);
+      switch (selectedValue) {
+        case "option1":
+          endpoint =
+            "/api/CC_Center_Date_Payment_Not_Done_Campaign";
+          break;
+
+        case "option2":
+          endpoint =
+            "/api/CC_Center_Date_Payment_Not_Done_Campaign_1to60";
+          break;
+
+        case "option3":
+          endpoint =
+            "/api/CC_Customer_List_for_reminder_calls";
+          break;
+
+        case "option4":
+          endpoint =
+            "/api/CC_Post_Disbursement_of_the_loan_Welcome_Call";
+          break;
+
+        default:
+          throw new Error("Invalid option selected");
+      }
+
+      console.log(
+        "Token:",
+        localStorage.getItem("authToken")
+      );
+
+      const response = await apiClient.get(endpoint, {
+        params: {
+          startDate,
+          endDate,
+        },
+      });
+
+      console.log("API Response:", response.data);
+
+      const data = Array.isArray(response.data)
+        ? response.data
+        : response.data.data || [];
+
+      setGridData(data);
+      setLoadedValue(selectedValue);
+    } catch (error) {
+      console.error("API Error:", error);
+
+      alert(
+        error.response?.data?.message ||
+          error.message ||
+          "Failed to load data"
+      );
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -50,51 +92,65 @@ const Dashboard = ({ onLogout }) => {
         <h1>CAMPAIGN</h1>
 
         <div className="header-controls">
-          {/* Dropdown */}
           <div className="dropdown-wrapper">
-            <label htmlFor="dropdown">Select Option:</label>
+            <label>Select Option:</label>
+
             <select
-              id="dropdown"
               value={selectedValue}
-              onChange={handleSelectChange}
+              onChange={(e) => setSelectedValue(e.target.value)}
               className="dropdown"
               disabled={isLoading}
             >
-              <option value="">-- Choose an option --</option>
-              <option value="option1">Center Date payment Not Done</option>
-              <option value="option2">1 - 60 Delinquent Campaign</option>
-              <option value="option3">Payment Reminder Campaigns</option>
-              <option value="option4">Welcome Calls Campaign</option>
+              <option value="">
+                -- Choose an option --
+              </option>
+
+              <option value="option1">
+                Center Date Payment Not Done
+              </option>
+
+              <option value="option2">
+                1 - 60 Delinquent Campaign
+              </option>
+
+              <option value="option3">
+                Payment Reminder Campaigns
+              </option>
+
+              <option value="option4">
+                Welcome Calls Campaign
+              </option>
             </select>
           </div>
 
-          {/* Start Date */}
           <div className="date-filter-wrapper">
-            <label htmlFor="startDate">Start Date:</label>
+            <label>Start Date:</label>
+
             <input
               type="date"
-              id="startDate"
               value={startDate}
-              onChange={handleStartDateChange}
+              onChange={(e) =>
+                setStartDate(e.target.value)
+              }
               className="date-filter"
               disabled={isLoading}
             />
           </div>
 
-          {/* End Date */}
           <div className="date-filter-wrapper">
-            <label htmlFor="endDate">End Date:</label>
+            <label>End Date:</label>
+
             <input
               type="date"
-              id="endDate"
               value={endDate}
-              onChange={handleEndDateChange}
+              onChange={(e) =>
+                setEndDate(e.target.value)
+              }
               className="date-filter"
               disabled={isLoading}
             />
           </div>
 
-          {/* Load Button */}
           <button
             onClick={handleLoadClick}
             className="load-button"
@@ -103,7 +159,6 @@ const Dashboard = ({ onLogout }) => {
             {isLoading ? "Loading..." : "Load"}
           </button>
 
-          {/* Logout Button */}
           <button
             onClick={onLogout}
             className="logout-button"
@@ -119,50 +174,68 @@ const Dashboard = ({ onLogout }) => {
           <div className="option-panel">
             <div className="date-info">
               <h3>Selected Date Range</h3>
+
               <p>
                 <strong>Start Date:</strong>{" "}
                 {startDate || "Not Selected"}
               </p>
+
               <p>
                 <strong>End Date:</strong>{" "}
                 {endDate || "Not Selected"}
               </p>
             </div>
 
-            {loadedValue === "option1" && (
-              <div>
-                <h2>Option 1</h2>
-                <p>Description for Option 1.</p>
-              </div>
-            )}
+            <div className="table-container">
+              {gridData.length > 0 ? (
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      {Object.keys(gridData[0]).map(
+                        (column) => (
+                          <th key={column}>
+                            {column}
+                          </th>
+                        )
+                      )}
+                    </tr>
+                  </thead>
 
-            {loadedValue === "option2" && (
-              <div>
-                <h2>Option 2</h2>
-                <p>Description for Option 2.</p>
-              </div>
-            )}
-
-            {loadedValue === "option3" && (
-              <div>
-                <h2>Option 3</h2>
-                <p>Description for Option 3.</p>
-              </div>
-            )}
-
-            {loadedValue === "option4" && (
-              <div>
-                <h2>Option 4</h2>
-                <p>Description for Option 4.</p>
-              </div>
-            )}
+                  <tbody>
+                    {gridData.map(
+                      (row, rowIndex) => (
+                        <tr key={rowIndex}>
+                          {Object.keys(
+                            gridData[0]
+                          ).map((column) => (
+                            <td key={column}>
+                              {row[column] ??
+                                ""}
+                            </td>
+                          ))}
+                        </tr>
+                      )
+                    )}
+                  </tbody>
+                </table>
+              ) : (
+                <div className="no-data">
+                  <h3>No Data Found</h3>
+                </div>
+              )}
+            </div>
           </div>
         ) : (
           <div className="welcome-message">
-            <h2>Welcome to the Campain Tool Dashboard</h2>
+            <h2>
+              Welcome to the Campaign Tool
+              Dashboard
+            </h2>
+
             <p>
-              Select an option, choose a start date and end date, then click
-              Load to continue.
+              Select an option, choose a
+              start date and end date, then
+              click Load.
             </p>
           </div>
         )}

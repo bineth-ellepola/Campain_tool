@@ -254,3 +254,41 @@
     padding: 20px;
   }
 }
+
+
+.table-container {
+  margin-top: 20px;
+  width: 100%;
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+}
+
+.data-table th {
+  background: #1e3a8a;
+  color: white;
+  padding: 12px;
+  text-align: left;
+}
+
+.data-table td {
+  padding: 10px;
+  border: 1px solid #ddd;
+}
+
+.data-table tr:nth-child(even) {
+  background: #f4f4f4;
+}
+
+.data-table tr:hover {
+  background: #eaf2ff;
+}
+
+.no-data {
+  text-align: center;
+  padding: 30px;
+}
