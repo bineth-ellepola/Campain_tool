@@ -2,6 +2,7 @@ import axios from "axios";
 
 const apiClient = axios.create({
   baseURL: "https://sejaya.finflux.io/fineract-provider",
+  timeout: 0,
   headers: {
     "Content-Type": "application/json",
   },
