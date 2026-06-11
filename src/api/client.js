@@ -24,6 +24,17 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
+    const status = error.response?.status;
+
+    if (status === 401 || status === 403) {
+      localStorage.removeItem("authToken");
+      localStorage.removeItem("userCredentials");
+
+      alert("Your session has expired. Please login again.");
+
+      window.dispatchEvent(new Event("logout"));
+    }
+
     return Promise.reject(error);
   }
 );
