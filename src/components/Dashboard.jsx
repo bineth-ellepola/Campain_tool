@@ -177,7 +177,6 @@ const Dashboard = ({ onLogout }) => {
             <>
               <div className="date-filter-wrapper">
                 <label>Start Date:</label>
-
                 <input
                   type="date"
                   value={startDate}
@@ -186,6 +185,7 @@ const Dashboard = ({ onLogout }) => {
                   disabled={isLoading}
                 />
               </div>
+
 
               <div className="date-filter-wrapper">
                 <label>End Date:</label>
@@ -238,7 +238,6 @@ const Dashboard = ({ onLogout }) => {
               {selectedValue === "option4" ? (
                 <>
                   <h3>Selected Date Range</h3>
-
                   <p>
                     <strong>Start Date:</strong> {startDate}
                   </p>
@@ -250,7 +249,6 @@ const Dashboard = ({ onLogout }) => {
               ) : (
                 <>
                   <h3>Selected Date</h3>
-
                   <p>
                     <strong>As On Date:</strong> {asOnDate}
                   </p>
@@ -298,8 +296,7 @@ const Dashboard = ({ onLogout }) => {
           </div>
         ) : (
           <div className="welcome-message">
-            <h2>Welcome to the Campaign Tool Dashboard</h2>
-
+            <h2>Welcome to the Campaign Tool Dashboard SEJAYA MICRO CREDIT</h2>
             <p>
               Select an option, choose the required date(s), then click Load.
             </p>
