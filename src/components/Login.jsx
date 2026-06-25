@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import axios from "axios";
 import "../style/Login.css";
-
+import { saveLog } from "../services/logService";
 const Login = ({ onLoginSuccess, apiUrl }) => {
   const [credentials, setCredentials] = useState({
     username: "",
@@ -56,9 +56,10 @@ const Login = ({ onLoginSuccess, apiUrl }) => {
           "userCredentials",
           JSON.stringify({
             username: credentials.username,
-          })
+          }),
         );
 
+        saveLog("LOGIN");
         onLoginSuccess(token);
       } else {
         setError("Invalid response from login server");
@@ -68,7 +69,7 @@ const Login = ({ onLoginSuccess, apiUrl }) => {
         err.response?.data?.error_description ||
           err.response?.data?.message ||
           err.message ||
-          "Login failed"
+          "Login failed",
       );
     } finally {
       setIsLoading(false);
@@ -79,7 +80,9 @@ const Login = ({ onLoginSuccess, apiUrl }) => {
     <div className="login-container">
       <div className="login-box">
         <h1>CAMPAIGN_REPORT</h1>
-
+<p className="subtitle">
+  SEJAYA MICRO CREDIT
+</p>
         <form onSubmit={handleSubmit} className="login-form">
           <div className="form-group">
             <label>Username:</label>
@@ -109,11 +112,7 @@ const Login = ({ onLoginSuccess, apiUrl }) => {
 
           {error && <div className="error-message">{error}</div>}
 
-          <button
-            type="submit"
-            className="login-button"
-            disabled={isLoading}
-          >
+          <button type="submit" className="login-button" disabled={isLoading}>
             {isLoading ? "Logging in..." : "Login"}
           </button>
         </form>

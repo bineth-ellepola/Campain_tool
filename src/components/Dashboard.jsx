@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import apiClient from "../api/client";
 import "../style/Dashboard.css";
-
+import { saveLog , downloadLogs } from "../services/logService";
 const Dashboard = ({ onLogout }) => {
   const [selectedValue, setSelectedValue] = useState("");
   const [loadedValue, setLoadedValue] = useState("");
@@ -15,6 +15,8 @@ const Dashboard = ({ onLogout }) => {
   const [endDate, setEndDate] = useState("");
 
   const [gridData, setGridData] = useState([]);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [csvFile, setCsvFile] = useState(null);
 
   const exportToCSV = () => {
     if (gridData.length === 0) {
@@ -58,6 +60,105 @@ const Dashboard = ({ onLogout }) => {
     document.body.removeChild(link);
 
     window.URL.revokeObjectURL(url);
+    saveLog(
+      selectedValue === "option4"
+        ? `EXPORT_CSV - Customer_List_${startDate}_to_${endDate}.csv`
+        : `EXPORT_CSV - Customer_List_${asOnDate}.csv`,
+    );
+  };
+
+  const uploadToFTP = async () => {
+    if (gridData.length === 0) {
+      alert("No data available to upload");
+      return;
+    }
+
+    try {
+      const headers = Object.keys(gridData[0]);
+
+      const csvRows = [];
+      csvRows.push(headers.join(","));
+
+      gridData.forEach((row) => {
+        const values = headers.map((header) => {
+          const value = row[header] ?? "";
+          return `"${String(value).replace(/"/g, '""')}"`;
+        });
+
+        csvRows.push(values.join(","));
+      });
+
+      const csvContent = csvRows.join("\n");
+
+      const fileName =
+        selectedValue === "option4"
+          ? `Customer_List_${startDate}_to_${endDate}.csv`
+          : `Customer_List_${asOnDate}.csv`;
+
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/upload-csv`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            fileName,
+            content: csvContent,
+          }),
+        },
+      );
+
+      const result = await response.json();
+
+      if (response.ok) {
+        saveLog(`SFTP_UPLOAD - ${fileName}`);
+        alert("File uploaded successfully");
+      } else {
+        alert(result.message || "Upload failed");
+      }
+    } catch (error) {
+      console.error(error);
+      alert("FTP Upload Failed");
+    }
+  };
+
+  const uploadCsvFileToFTP = async () => {
+    if (!csvFile) {
+      alert("Please select a CSV file first");
+      return;
+    }
+
+    try {
+      const csvContent = await csvFile.text();
+
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/upload-csv`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            fileName: csvFile.name,
+            content: csvContent,
+          }),
+        },
+      );
+
+      const result = await response.json();
+
+      if (response.ok) {
+        saveLog(`CSV_UPLOAD - ${csvFile.name}`);
+        alert("CSV File uploaded successfully to FTP");
+        setCsvFile(null);
+      } else {
+        alert(result.message || "Upload failed");
+      }
+    } catch (error) {
+      console.error(error);
+      alert("CSV Upload Failed");
+    }
   };
 
   const handleLoadClick = async () => {
@@ -135,6 +236,8 @@ const Dashboard = ({ onLogout }) => {
 
       setGridData(data);
       setLoadedValue(selectedValue);
+
+      saveLog(`LOAD_REPORT - ${selectedValue}`);
     } catch (error) {
       console.error("API Error:", error);
 
@@ -146,12 +249,41 @@ const Dashboard = ({ onLogout }) => {
     }
   };
 
+  const handleFileChange = (e) => {
+    setCsvFile(e.target.files[0]);
+  };
+
+  const handleLogout = () => {
+    saveLog("LOGOUT");
+    onLogout();
+  };
+
   return (
     <div className="dashboard-container">
       <div className="dashboard-header">
         <h1>CAMPAIGN</h1>
 
         <div className="header-controls">
+          <div className="csv-upload-wrapper">
+            <input
+              type="file"
+              accept=".csv"
+              onChange={handleFileChange}
+              disabled={isLoading}
+            />
+
+            <button
+              onClick={uploadCsvFileToFTP}
+              className="upload-button"
+              disabled={isLoading || !csvFile}
+            >
+              Upload CSV to SFTP
+            </button>
+
+            <button onClick={downloadLogs} className="export-button">
+                  Download Logs
+                </button>
+          </div>
           <div className="dropdown-wrapper">
             <label>Select Option:</label>
 
@@ -185,7 +317,6 @@ const Dashboard = ({ onLogout }) => {
                   disabled={isLoading}
                 />
               </div>
-
 
               <div className="date-filter-wrapper">
                 <label>End Date:</label>
@@ -222,11 +353,19 @@ const Dashboard = ({ onLogout }) => {
           </button>
 
           <button
-            onClick={onLogout}
+            onClick={handleLogout}
             className="logout-button"
             disabled={isLoading}
           >
             Logout
+          </button>
+
+          <button
+            onClick={() =>
+              console.table(JSON.parse(localStorage.getItem("userLogs")) || [])
+            }
+          >
+            View Logs
           </button>
         </div>
       </div>
@@ -258,15 +397,18 @@ const Dashboard = ({ onLogout }) => {
             {gridData.length > 0 && (
               <div className="table-actions">
                 <button onClick={exportToCSV} className="export-button">
-                  Export 
+                  Export to computer
                 </button>
-              </div>
 
+                <button onClick={uploadToFTP} className="upload-button">
+                  Upload CSV to SFTP
+                </button>
+
+                
+              </div>
             )}
 
             <div className="table-container">
-
-              
               {gridData.length > 0 ? (
                 <table className="data-table">
                   <thead>
